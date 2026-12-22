@@ -1,0 +1,30 @@
+PlayingAWS Digest · December 2026
+AWS, AI agents & things I'm building.
+
+This is what happened on PlayingAWS in December 2026: 4 articles and tutorials published on the blog, plus 2 things I have been working on outside the blog.
+
+ARTICLES AND TUTORIALS
+- [Tutorial] Kiro CLI + GitHub Actions: From Issues to PRs and CI Fixes
+  Run Kiro CLI in GitHub Actions: issue label to pull request, comment-driven changes and limited CI fix attempts. Hardened two-job workflow and its limits.
+  https://www.playingaws.com/tutorials/kiro-cli-github-actions-issues-pull-requests-ci/
+- [Tutorial] Kiro Web + GitHub: Turn Issues into Pull Requests
+  Connect Kiro Web to GitHub and turn issues into pull requests, even from your phone: the kiro label, /kiro, /kiro fix and /kiro all. Nothing to add to the repo.
+  https://www.playingaws.com/tutorials/kiro-web-github-issues-and-pull-requests/
+- [Article] How I Built an AI-Assisted CI/CD Loop with Kiro and GitHub
+  Ask for changes from a GitHub issue and get a pull request to review. How I put Kiro in my CI/CD loop, the results, the risks, and Kiro Web vs Kiro CLI.
+  https://www.playingaws.com/posts/ai-in-my-ci-cd-with-kiro/
+- [Article] AWS Community Spain: One Website to Show What Spain's AWS User Groups Do All Year
+  How I built the permanent website of the AWS community in Spain with Kiro: a map of User Groups, an event archive, daily discovery and six seasonal themes that follow the calendar, with Kiroween as the costume for the…
+  https://www.playingaws.com/posts/aws-community-spain-seasonal-website/
+
+PROJECTS AND EXPERIMENTS
+Work in progress. The label says whether each one is a plan, a test or something already built.
+- [Testing] A second brain with Obsidian and Kiro
+  I am testing how to keep my own notes in Obsidian and have Kiro and personal agents work with them. It is a work in progress and I have no conclusions to share yet.
+- [Testing] AWS Amplify for developing, deploying and starting new apps
+  I am running experiments with AWS Amplify, from development to deployment, as a base for new applications. I will write about it when I have results.
+
+--
+You receive this email because you subscribed to the PlayingAWS Monthly Digest.
+Unsubscribe: https://www.playingaws.com/newsletter/?unsubscribe=PREVIEW
+Legal notice: https://www.playingaws.com/legal-notice/

@@ -1,0 +1,328 @@
+{
+  "title": "blog-newsletter \u2014 AWS architecture",
+  "subtitle": "PlayingAWS Monthly Digest \u00b7 derived from the CDK stack",
+  "region": "Region eu-west-1 (Ireland)",
+  "cloud": [
+    220,
+    100,
+    1380,
+    700
+  ],
+  "regionBox": [
+    240,
+    140,
+    1340,
+    640
+  ],
+  "groups": [
+    {
+      "id": "g_sub",
+      "label": "Subscription (double opt-in)",
+      "box": [
+        260,
+        180,
+        520,
+        230
+      ]
+    },
+    {
+      "id": "g_digest",
+      "label": "Monthly digest",
+      "box": [
+        260,
+        450,
+        720,
+        300
+      ]
+    },
+    {
+      "id": "g_state",
+      "label": "State and secrets",
+      "box": [
+        830,
+        180,
+        330,
+        230
+      ]
+    },
+    {
+      "id": "g_mail",
+      "label": "Email delivery",
+      "box": [
+        1010,
+        450,
+        280,
+        300
+      ]
+    },
+    {
+      "id": "g_mon",
+      "label": "Alerts",
+      "box": [
+        1330,
+        450,
+        230,
+        300
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": "apigw",
+      "service": "api_gateway",
+      "label": "API Gateway\nHTTP API, 5 req/s",
+      "at": [
+        290,
+        250
+      ],
+      "in": "g_sub"
+    },
+    {
+      "id": "apifn",
+      "service": "lambda",
+      "label": "blog-newsletter-api\nsubscribe, confirm, unsubscribe",
+      "at": [
+        560,
+        250
+      ],
+      "in": "g_sub"
+    },
+    {
+      "id": "ddb",
+      "service": "dynamodb",
+      "label": "DynamoDB\nmonth lock, recipients, cooldown",
+      "at": [
+        860,
+        250
+      ],
+      "in": "g_state"
+    },
+    {
+      "id": "ssm",
+      "service": "systems_manager",
+      "label": "Parameter Store\nHMAC key (SecureString)",
+      "at": [
+        1030,
+        250
+      ],
+      "in": "g_state"
+    },
+    {
+      "id": "sched",
+      "service": "eventbridge",
+      "label": "EventBridge Scheduler\nday 3, 10:00 Madrid",
+      "at": [
+        290,
+        540
+      ],
+      "in": "g_digest"
+    },
+    {
+      "id": "digestfn",
+      "service": "lambda",
+      "label": "blog-newsletter-digest\nbuild, validate, send",
+      "at": [
+        540,
+        540
+      ],
+      "in": "g_digest"
+    },
+    {
+      "id": "s3",
+      "service": "s3",
+      "label": "S3\nedition copies",
+      "at": [
+        800,
+        540
+      ],
+      "in": "g_digest"
+    },
+    {
+      "id": "ses",
+      "service": "simple_email_service",
+      "label": "Amazon SES\nContact List, suppression",
+      "at": [
+        1100,
+        540
+      ],
+      "in": "g_mail"
+    },
+    {
+      "id": "cw",
+      "service": "cloudwatch",
+      "label": "CloudWatch\nbounce and complaint alarms",
+      "at": [
+        1400,
+        540
+      ],
+      "in": "g_mon"
+    }
+  ],
+  "externals": [
+    {
+      "id": "reader",
+      "label": "Subscriber",
+      "at": [
+        20,
+        250,
+        140,
+        60
+      ]
+    },
+    {
+      "id": "blog",
+      "label": "PlayingAWS blog\nform + content.json",
+      "at": [
+        20,
+        660,
+        170,
+        70
+      ]
+    },
+    {
+      "id": "obs",
+      "label": "aws-observability\ncentral SNS to Telegram",
+      "at": [
+        1620,
+        540,
+        170,
+        70
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "reader",
+      "to": "apigw",
+      "label": "HTTPS",
+      "exit": [
+        1,
+        0.5
+      ],
+      "entry": [
+        0,
+        0.5
+      ]
+    },
+    {
+      "from": "apigw",
+      "to": "apifn",
+      "label": "",
+      "exit": [
+        1,
+        0.5
+      ],
+      "entry": [
+        0,
+        0.5
+      ]
+    },
+    {
+      "from": "apifn",
+      "to": "ddb",
+      "label": "cooldown, caps",
+      "exit": [
+        1,
+        0.5
+      ],
+      "entry": [
+        0,
+        0.5
+      ]
+    },
+    {
+      "from": "apifn",
+      "to": "ssm",
+      "label": "sign tokens",
+      "dashed": true,
+      "exit": [
+        0.5,
+        0
+      ],
+      "entry": [
+        0.5,
+        0
+      ]
+    },
+    {
+      "from": "digestfn",
+      "to": "blog",
+      "label": "GET content.json",
+      "dashed": true,
+      "exit": [
+        0.5,
+        1
+      ],
+      "entry": [
+        1,
+        0.5
+      ]
+    },
+    {
+      "from": "sched",
+      "to": "digestfn",
+      "label": "",
+      "exit": [
+        1,
+        0.5
+      ],
+      "entry": [
+        0,
+        0.5
+      ]
+    },
+    {
+      "from": "digestfn",
+      "to": "s3",
+      "label": "copy",
+      "exit": [
+        1,
+        0.5
+      ],
+      "entry": [
+        0,
+        0.5
+      ]
+    },
+    {
+      "from": "digestfn",
+      "to": "ddb",
+      "label": "lock",
+      "exit": [
+        0.5,
+        0
+      ],
+      "entry": [
+        0.5,
+        1
+      ]
+    },
+    {
+      "from": "s3",
+      "to": "ses",
+      "label": "digest emails",
+      "exit": [
+        1,
+        0.5
+      ],
+      "entry": [
+        0,
+        0.5
+      ]
+    },
+    {
+      "from": "cw",
+      "to": "obs",
+      "label": "alarm",
+      "exit": [
+        1,
+        0.5
+      ],
+      "entry": [
+        0,
+        0.5
+      ]
+    }
+  ],
+  "notes": "Solid line = runtime call. Dashed = configuration or secondary read. The digest Lambda sends one email per subscriber through SES; the API Lambda sends the confirmation email."
+}

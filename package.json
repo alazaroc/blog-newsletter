@@ -1,0 +1,33 @@
+{
+  "name": "blog-newsletter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PlayingAWS Monthly Digest: serverless newsletter on Amazon SES, Lambda and EventBridge Scheduler",
+  "scripts": {
+    "lint": "eslint lambda scripts infra tests",
+    "test": "jest",
+    "validate": "npm run lint && npm test",
+    "synth": "cdk synth",
+    "diff": "cdk diff"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testMatch": ["<rootDir>/tests/**/*.test.js"],
+    "clearMocks": true
+  },
+  "engines": { "node": ">=26.0.0" },
+  "dependencies": {
+    "aws-cdk-lib": "^2.278.0",
+    "constructs": "^10.4.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "aws-cdk": "^2.1149.0",
+    "eslint": "^9.0.0",
+    "globals": "^15.0.0",
+    "jest": "^29.7.0"
+  },
+  "author": "Alejandro Lazaro Chueca",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/alazaroc/blog-newsletter.git" }
+}
