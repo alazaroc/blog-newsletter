@@ -64,15 +64,8 @@ const post = (slug, month, lang, extra = {}) => ({
   url: `https://www.playingaws.com${lang === 'es' ? '/es' : ''}/posts/${slug}/`, featured: false, ...extra,
 });
 
-const experiment = (id, month, lang, extra = {}) => ({
-  id, month, kind: 'experiment', status: 'testing', title: `${id} ${lang}`, summary: `Summary ${id} ${lang}`, link: null, related_post: null, ...extra,
-});
-
-function createContent({ en = [], es = [], experiments = [] } = {}) {
-  return {
-    en: { lang: 'en', items: en, experiments: experiments.map((e) => experiment(e.id, e.month, 'en', e)) },
-    es: { lang: 'es', items: es, experiments: experiments.map((e) => experiment(e.id, e.month, 'es', e)) },
-  };
+function createContent({ en = [], es = [] } = {}) {
+  return { en: { lang: 'en', items: en }, es: { lang: 'es', items: es } };
 }
 
 const okFetch = (content) => async (url, options = {}) => {
@@ -81,4 +74,4 @@ const okFetch = (content) => async (url, options = {}) => {
   return { ok: !String(url).includes('broken'), status: 200, method: options.method };
 };
 
-module.exports = { createFakeAws, createContent, post, experiment, okFetch };
+module.exports = { createFakeAws, createContent, post, okFetch };

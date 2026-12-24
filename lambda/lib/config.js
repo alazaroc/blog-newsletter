@@ -8,8 +8,6 @@ const TIME_ZONE = 'Europe/Madrid';
 const TOPIC_BY_LANG = { en: 'monthly-digest-en', es: 'monthly-digest-es' };
 
 const MAX_POSTS = 8;
-const MAX_EXPERIMENTS = 4;
-const MAX_NEXT = 2;
 const DESCRIPTION_MAX_CHARS = 220;
 
 const CONFIRM_TOKEN_TTL_MS = 72 * 60 * 60 * 1000;
@@ -25,8 +23,6 @@ module.exports = {
   TIME_ZONE,
   TOPIC_BY_LANG,
   MAX_POSTS,
-  MAX_EXPERIMENTS,
-  MAX_NEXT,
   DESCRIPTION_MAX_CHARS,
   CONFIRM_TOKEN_TTL_MS,
   SUBSCRIBE_COOLDOWN_SECONDS,

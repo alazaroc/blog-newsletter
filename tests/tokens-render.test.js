@@ -34,9 +34,8 @@ describe('tokens', () => {
 
 describe('render', () => {
   const content = createContent({
-    en: [post('a', '2026-12', 'en', { description: 'x'.repeat(400) })],
-    es: [post('a', '2026-12', 'es')],
-    experiments: [{ id: 'brain', month: '2026-12', title: 'T <b>' }],
+    en: [post('a', '2026-12', 'en', { description: 'x'.repeat(400), title: 'T <b>' }), post('t', '2026-12', 'en', { type: 'tutorial', date: '2026-12-16' })],
+    es: [post('a', '2026-12', 'es'), post('t', '2026-12', 'es', { type: 'tutorial', date: '2026-12-16' })],
   });
   const edition = buildEdition(content, '2026-12');
 
@@ -48,7 +47,11 @@ describe('render', () => {
       expect(rendered.html).not.toContain('<b>');
     }
     expect(renderDigest(edition, 'es', { unsubscribeUrl: 'u' }).subject).toBe('PlayingAWS Digest · Diciembre de 2026');
-    expect(renderDigest(edition, 'en', { unsubscribeUrl: 'u' }).html).toContain('/posts/a/');
+    const en = renderDigest(edition, 'en', { unsubscribeUrl: 'u' });
+    expect(en.html).toContain('/posts/a/');
+    expect(en.html).toContain('Tutorials');
+    expect(en.html).toContain('16 Dec 2026');
+    expect(renderDigest(edition, 'es', { unsubscribeUrl: 'u' }).html).toContain('16 dic 2026');
   });
 
   test('truncates long descriptions on a word boundary', () => {

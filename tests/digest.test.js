@@ -7,7 +7,6 @@ const sleep = async () => {};
 const content = createContent({
   en: [post('a', '2026-12', 'en')],
   es: [post('a', '2026-12', 'es')],
-  experiments: [{ id: 'brain', month: '2026-12' }],
 });
 
 const setup = (awsOptions, contentOverride = content, fetchFn) => {

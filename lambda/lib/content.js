@@ -1,6 +1,6 @@
 'use strict';
 
-const { LANGS, TIME_ZONE, MAX_POSTS, MAX_EXPERIMENTS, MAX_NEXT } = require('./config');
+const { LANGS, TIME_ZONE, MAX_POSTS } = require('./config');
 
 /** Month (YYYY-MM) before `now`, in the blog's time zone. */
 function previousMonth(now = new Date()) {
@@ -42,35 +42,21 @@ function pickPosts(content, month) {
  */
 function buildEdition(content, month) {
   const { bySlug, selected, dropped } = pickPosts(content, month);
-  const selectedUrls = new Set();
-  selected.forEach((slug) => Object.values(bySlug[slug]).forEach((i) => selectedUrls.add(i.url)));
-
   const warnings = [];
-  if (dropped.length) warnings.push(`posts left out because of the ${MAX_POSTS}-item limit: ${dropped.join(', ')}`);
+  if (dropped.length) warnings.push(`items left out because of the ${MAX_POSTS}-item limit: ${dropped.join(', ')}`);
 
-  const edition = { month, empty: false, warnings, langs: {} };
+  const edition = { month, empty: selected.length === 0, warnings, langs: {} };
   for (const lang of LANGS) {
-    const posts = selected.map((slug) => {
+    const items = selected.map((slug) => {
       const own = bySlug[slug][lang];
       const item = own || bySlug[slug][LANGS.find((l) => l !== lang)];
       return { ...item, fallback: !own };
     });
-
-    const candidates = content[lang].experiments.filter((e) => e.month === month);
-    const duplicates = candidates.filter((e) => selected.includes(e.related_post) || selectedUrls.has(e.link));
-    if (lang === LANGS[0] && duplicates.length) {
-      warnings.push(`experiments left out because their article is already included: ${duplicates.map((e) => e.id).join(', ')}`);
-    }
-    const kept = candidates.filter((e) => !duplicates.includes(e));
     edition.langs[lang] = {
-      posts,
-      experiments: kept.filter((e) => e.kind === 'experiment').slice(0, MAX_EXPERIMENTS),
-      next: kept.filter((e) => e.kind === 'next').slice(0, MAX_NEXT),
+      articles: items.filter((i) => i.type !== 'tutorial'),
+      tutorials: items.filter((i) => i.type === 'tutorial'),
     };
   }
-
-  const { posts, experiments, next } = edition.langs[LANGS[0]];
-  edition.empty = posts.length + experiments.length + next.length === 0;
   return edition;
 }
 

@@ -159,7 +159,7 @@ function createDigest({ aws, env, fetchFn = fetch, sleep = defaultSleep, now = (
         const current = await aws.db.get(`EDITION#${month}`, 'META');
         if (current?.status === 'SENT') return { ...summary, status: 'already-sent' };
         await aws.db.update(`EDITION#${month}`, 'META', { status: 'SKIPPED', updatedAt: now().getTime() });
-        await notifyOwner(`PlayingAWS Digest ${month}: skipped`, ['No articles, tutorials or public experiments for this month. Nothing was sent.']);
+        await notifyOwner(`PlayingAWS Digest ${month}: skipped`, ['No articles or tutorials for this month. Nothing was sent.']);
       }
       log({ level: 'info', message: 'no content, nothing sent', month, mode });
       return { ...summary, status: 'skipped-no-content' };

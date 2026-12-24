@@ -1,28 +1,23 @@
 PlayingAWS Digest · Diciembre de 2026
 AWS, agentes de IA y cosas que estoy construyendo.
 
-Esto es lo que ha pasado en PlayingAWS en diciembre de 2026: 4 artículos y tutoriales publicados en el blog, y además 2 cosas en las que he estado trabajando fuera del blog.
+Esto es lo que he publicado en PlayingAWS en diciembre de 2026: 4 novedades.
 
-ARTÍCULOS Y TUTORIALES
-- [Tutorial] Kiro CLI y GitHub Actions: de issues a PRs y arreglos del CI
-  Ejecuta Kiro CLI en GitHub Actions: de la etiqueta de un issue al pull request, cambios por comentario y arreglos del CI con límite. Workflow de dos jobs y sus límites.
-  https://www.playingaws.com/es/tutorials/kiro-cli-github-actions-issues-pull-requests-ci/
-- [Tutorial] Kiro Web y GitHub: de issues a pull requests
-  Conecta Kiro Web con GitHub y convierte issues en pull requests, también desde el móvil: etiqueta kiro, /kiro, /kiro fix y /kiro all. Sin tocar el repositorio.
-  https://www.playingaws.com/es/tutorials/kiro-web-github-issues-and-pull-requests/
-- [Artículo] Cómo he montado un ciclo de CI/CD asistido por IA con Kiro y GitHub
+ARTÍCULOS
+- Cómo he montado un ciclo de CI/CD asistido por IA con Kiro y GitHub (15 dic 2026)
   Pido cambios desde un issue de GitHub y recibo un pull request para revisar. Cómo meto Kiro en mi CI/CD, resultados, riesgos y Kiro Web frente a Kiro CLI.
   https://www.playingaws.com/es/posts/ai-in-my-ci-cd-with-kiro/
-- [Artículo] AWS Community Spain: una web para ver lo que hacen los User Groups de España durante todo el año
+- AWS Community Spain: una web para ver lo que hacen los User Groups de España durante todo el año (4 dic 2026)
   Cómo he construido con Kiro la web permanente de la comunidad AWS de España: mapa de User Groups, archivo de eventos, descubrimiento diario y seis temas estacionales que cambian con el calendario, con Kiroween como…
   https://www.playingaws.com/es/posts/aws-community-spain-seasonal-website/
 
-PROYECTOS Y EXPERIMENTOS
-Trabajo en curso. La etiqueta indica si cada uno es un plan, una prueba o algo ya construido.
-- [En pruebas] Un segundo cerebro con Obsidian y Kiro
-  Estoy probando cómo mantener mis notas en Obsidian y que Kiro y agentes personales trabajen con ellas. Es un trabajo en curso y todavía no tengo conclusiones que contar.
-- [En pruebas] AWS Amplify para desarrollar, desplegar y empezar nuevas aplicaciones
-  Estoy haciendo experimentos con AWS Amplify, del desarrollo al despliegue, como base para nuevas aplicaciones. Escribiré sobre ello cuando tenga resultados.
+TUTORIALES
+- Kiro CLI y GitHub Actions: de issues a PRs y arreglos del CI (17 dic 2026)
+  Ejecuta Kiro CLI en GitHub Actions: de la etiqueta de un issue al pull request, cambios por comentario y arreglos del CI con límite. Workflow de dos jobs y sus límites.
+  https://www.playingaws.com/es/tutorials/kiro-cli-github-actions-issues-pull-requests-ci/
+- Kiro Web y GitHub: de issues a pull requests (16 dic 2026)
+  Conecta Kiro Web con GitHub y convierte issues en pull requests, también desde el móvil: etiqueta kiro, /kiro, /kiro fix y /kiro all. Sin tocar el repositorio.
+  https://www.playingaws.com/es/tutorials/kiro-web-github-issues-and-pull-requests/
 
 --
 Recibes este correo porque te suscribiste al PlayingAWS Monthly Digest.

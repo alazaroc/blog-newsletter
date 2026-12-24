@@ -23,14 +23,14 @@ describe('buildEdition', () => {
   test('links each language to its own version when both exist', () => {
     const content = createContent({ en: [post('a', '2026-12', 'en')], es: [post('a', '2026-12', 'es')] });
     const edition = buildEdition(content, '2026-12');
-    expect(edition.langs.en.posts[0].url).toBe('https://www.playingaws.com/posts/a/');
-    expect(edition.langs.es.posts[0].url).toBe('https://www.playingaws.com/es/posts/a/');
-    expect(edition.langs.es.posts[0].fallback).toBe(false);
+    expect(edition.langs.en.articles[0].url).toBe('https://www.playingaws.com/posts/a/');
+    expect(edition.langs.es.articles[0].url).toBe('https://www.playingaws.com/es/posts/a/');
+    expect(edition.langs.es.articles[0].fallback).toBe(false);
   });
 
   test('falls back to the other language and flags it when a translation is missing', () => {
     const content = createContent({ en: [post('only-en', '2026-12', 'en')], es: [] });
-    const item = buildEdition(content, '2026-12').langs.es.posts[0];
+    const item = buildEdition(content, '2026-12').langs.es.articles[0];
     expect(item.fallback).toBe(true);
     expect(item.url).toContain('/posts/only-en/');
   });
@@ -43,32 +43,17 @@ describe('buildEdition', () => {
   test('puts featured posts first and caps the list', () => {
     const en = Array.from({ length: 10 }, (_, i) => post(`p${i}`, '2026-12', 'en', { date: `2026-12-${String(i + 1).padStart(2, '0')}`, featured: i === 0 }));
     const edition = buildEdition(createContent({ en, es: [] }), '2026-12');
-    expect(edition.langs.en.posts).toHaveLength(8);
-    expect(edition.langs.en.posts[0].slug).toBe('p0');
+    expect(edition.langs.en.articles).toHaveLength(8);
+    expect(edition.langs.en.articles[0].slug).toBe('p0');
     expect(edition.warnings.join()).toContain('limit');
   });
 
-  test('drops an experiment whose article is already in the edition', () => {
-    const content = createContent({
-      en: [post('amplify-post', '2026-12', 'en')],
-      es: [post('amplify-post', '2026-12', 'es')],
-      experiments: [{ id: 'amplify', month: '2026-12', related_post: 'amplify-post' }, { id: 'brain', month: '2026-12' }],
-    });
-    const edition = buildEdition(content, '2026-12');
-    expect(edition.langs.en.experiments.map((e) => e.id)).toEqual(['brain']);
-    expect(edition.warnings.join()).toContain('amplify');
-  });
-
-  test('keeps an experiment when its related article is not part of this month', () => {
-    const content = createContent({ experiments: [{ id: 'amplify', month: '2026-12', related_post: 'not-this-month' }] });
-    expect(buildEdition(content, '2026-12').langs.en.experiments).toHaveLength(1);
-  });
-
-  test('separates experiments from what is next and is not empty with experiments only', () => {
-    const content = createContent({ experiments: [{ id: 'a', month: '2026-12' }, { id: 'b', month: '2026-12', kind: 'next' }] });
-    const edition = buildEdition(content, '2026-12');
-    expect(edition.empty).toBe(false);
-    expect(edition.langs.en.experiments.map((e) => e.id)).toEqual(['a']);
-    expect(edition.langs.en.next.map((e) => e.id)).toEqual(['b']);
+  test('splits articles from tutorials and keeps the date', () => {
+    const en = [post('a', '2026-12', 'en'), post('t', '2026-12', 'en', { type: 'tutorial', date: '2026-12-16' })];
+    const es = [post('a', '2026-12', 'es'), post('t', '2026-12', 'es', { type: 'tutorial', date: '2026-12-16' })];
+    const edition = buildEdition(createContent({ en, es }), '2026-12');
+    expect(edition.langs.es.articles.map((i) => i.slug)).toEqual(['a']);
+    expect(edition.langs.es.tutorials.map((i) => i.slug)).toEqual(['t']);
+    expect(edition.langs.es.tutorials[0].date).toBe('2026-12-16');
   });
 });

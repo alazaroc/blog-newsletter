@@ -1,11 +1,11 @@
 # Operaciones: PlayingAWS Monthly Digest
 
-El envío es el día 3 de cada mes a las 10:00 (hora de Madrid) y cubre el mes anterior. Incluye artículos y tutoriales. Un único correo al mes, automático, en inglés o español según elija cada suscriptor. Este repo es el backend; el contenido (`content.json`), los experimentos y el formulario viven en el repo del blog (`blog-web-code`).
+El envío es el día 3 de cada mes a las 10:00 (hora de Madrid) y cubre el mes anterior. Incluye artículos y tutoriales. Un único correo al mes, automático, en inglés o español según elija cada suscriptor. Este repo es el backend; el contenido (`content.json`) y el formulario viven en el repo del blog (`blog-web-code`).
 
 ## Cómo funciona
 
 ```text
-Build del blog ──► /newsletter/content.json  (posts, tutoriales y experimentos públicos, EN y ES)
+Build del blog ──► /newsletter/content.json  (artículos y tutoriales, EN y ES)
                           │
 EventBridge Scheduler ──► Lambda blog-newsletter-digest ──► SES (Contact List, un topic por idioma)
  día 3, 10:00 Madrid       │  valida, guarda copia en S3, envía 1 correo por suscriptor
@@ -17,23 +17,8 @@ Formulario del blog ──► API Gateway ──► Lambda blog-newsletter-api �
 - Suscripción con doble confirmación: el contacto solo existe en SES tras confirmar. Los enlaces de confirmación y baja abren la página del blog y actúan al pulsar un botón (POST), no al abrir el enlace, para que un escáner de correo no confirme ni dé de baja a nadie.
 - Baja: un clic desde cualquier correo; borra el contacto. Los correos llevan `List-Unsubscribe` con baja en un clic (RFC 8058).
 - Rebotes y quejas: la lista de supresión de SES (cuenta y configuration set) los bloquea. Hay alarmas de tasa de rebote (4 %) y de queja (0,08 %).
-- Sin IA en el envío: el texto sale de la `description` de cada post y de los textos que tú escribes en cada experimento. No inventa nada.
-- Si un mes no hay artículos ni experimentos públicos, no se envía nada y te llega un aviso.
-
-## Registrar experimentos durante el mes
-
-Se registran en `_data/newsletter/experiments.yml` del repo del blog. Normalmente se lo pides a Kiro («añade esto a los experimentos de la próxima newsletter») y él edita el fichero; no hace falta tocarlo a mano. Cada entrada lleva texto en inglés y español.
-
-| Campo | Significado |
-| --- | --- |
-| `month` | Mes que cubre la edición. La del 3 de enero recoge `2026-12`. |
-| `kind` | `experiment` (algo que pruebo) o `next` (algo que preparo; sección «What's next»). |
-| `status` | `idea` (plan), `testing` (probando), `built` (implementado) o `learned` (conclusión ya contada). |
-| `public` | Autorización explícita. Con `false` o ausente no sale en ningún sitio. |
-| `related_post` | Slug de un artículo sobre lo mismo. Si ese artículo entra en la edición, el experimento se omite. |
-| `link` | URL opcional. |
-
-El fichero vive en el repo del blog: no pongas nada privado (my-brain, repos privados, trabajo, clientes). El build falla si una entrada pública no tiene texto en los dos idiomas.
+- Sin IA en el envío: el texto sale de la `description` de cada artículo y tutorial. No inventa nada. El correo separa Artículos y Tutoriales y muestra la fecha de publicación de cada uno.
+- Si un mes no hay artículos ni tutoriales, no se envía nada y te llega un aviso.
 
 ## Comprobar una edición
 
@@ -87,4 +72,4 @@ Con unos cientos de suscriptores: SES 0,10 USD por cada 1.000 correos, el resto 
 - DynamoDB solo para idempotencia, enfriamiento por correo (24 h) y tope de 40 confirmaciones por hora.
 - Protección contra abuso: límite de API (5 req/s), campo trampa, tope horario, enfriamiento por dirección y respuesta idéntica exista o no la suscripción.
 - Datos guardados: correo, idioma y fecha de confirmación; sin IP.
-- Sin archivo público de ediciones por ahora (página con los números anteriores): obligaría a reconstruir el sitio tras cada envío. Tampoco hay descubrimiento automático en fuentes públicas.
+- Sin archivo público de ediciones por ahora (página con los números anteriores): obligaría a reconstruir el sitio tras cada envío. 
