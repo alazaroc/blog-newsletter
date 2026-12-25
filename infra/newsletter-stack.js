@@ -21,7 +21,8 @@ const SITE_URL = 'https://www.playingaws.com';
 const MAIL_FROM_DOMAIN = `bounce.${DOMAIN}`;
 const FROM_ADDRESS = `PlayingAWS <newsletter@${DOMAIN}>`;
 const SECRET_PARAM = '/blog/newsletter/token-secret';
-const GITHUB_REPO = 'alazaroc/blog-newsletter';
+// GitHub immutable OIDC subject (owner and repo ids): renaming the repo or the account does not change it.
+const GITHUB_OIDC_SUBJECT = 'repo:alazaroc@19203171/blog-newsletter@1506440806:environment:prod';
 // Existing topic of aws-observability: its forwarder sends the alarms to Telegram.
 const CENTRAL_ALERTS_TOPIC = 'all-projects-alerts-prod';
 
@@ -157,7 +158,7 @@ class NewsletterStack extends cdk.Stack {
       assumedBy: new iam.WebIdentityPrincipal(githubOidc, {
         StringEquals: {
           'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
-          'token.actions.githubusercontent.com:sub': `repo:${GITHUB_REPO}:ref:refs/heads/main`,
+          'token.actions.githubusercontent.com:sub': GITHUB_OIDC_SUBJECT,
         },
       }),
       maxSessionDuration: cdk.Duration.hours(1),

@@ -54,7 +54,7 @@ Subscription form ──► API Gateway ──► api Lambda ──► SES confi
 ## CI/CD and security
 
 - `.github/workflows/pipeline.yml`: lint, tests and `cdk synth` on every push and pull request; a push to `main` also deploys the stack with `cdk deploy`.
-- The pipeline authenticates with GitHub OIDC. The role (`blog-newsletter-github-deploy`) trusts only `main` of this repository and can only assume the CDK bootstrap roles. No access keys are stored in GitHub.
+- The pipeline authenticates with GitHub OIDC. The role (`blog-newsletter-github-deploy`) trusts only the `prod` environment of this repository (jobs on `main`) and can only assume the CDK bootstrap roles. No access keys are stored in GitHub.
 - The public repository holds no secrets or subscriber data: the HMAC key lives in SSM Parameter Store and subscribers in Amazon SES. Secret scanning with push protection, Dependabot alerts and private vulnerability reporting are enabled, and `main` cannot be deleted or force-pushed. See [SECURITY.md](SECURITY.md).
 
 ## Stack
