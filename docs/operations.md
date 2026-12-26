@@ -1,75 +1,91 @@
-# Operaciones: PlayingAWS Monthly Digest
+# Operations
 
-El envío es el día 3 de cada mes a las 10:00 (hora de Madrid) y cubre el mes anterior. Incluye artículos y tutoriales. Un único correo al mes, automático, en inglés o español según elija cada suscriptor. Este repo es el backend; el contenido (`content.json`) y el formulario viven en el repo del blog (`blog-web-code`).
+How to check, test, run and monitor the PlayingAWS Monthly Digest.
 
-## Cómo funciona
+The digest runs on the 3rd of each month at 10:00 (Europe/Madrid) and covers the previous month. It includes the articles and tutorials published on the blog, in two sections, with the publication date of each one. Each subscriber receives a single email in the language they chose.
 
-```text
-Build del blog ──► /newsletter/content.json  (artículos y tutoriales, EN y ES)
-                          │
-EventBridge Scheduler ──► Lambda blog-newsletter-digest ──► SES (Contact List, un topic por idioma)
- día 3, 10:00 Madrid       │  valida, guarda copia en S3, envía 1 correo por suscriptor
-                           └► DynamoDB: bloqueo por mes + un registro por destinatario (sin duplicados)
+This repository is the backend. The content (`content.json`) and the subscription form live in the blog repository.
 
-Formulario del blog ──► API Gateway ──► Lambda blog-newsletter-api ──► SES (correo de confirmación)
+## Edition lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> SENDING: monthly run takes the lock
+    [*] --> SKIPPED: nothing published that month
+    SENDING --> SENT: every recipient delivered
+    SENDING --> FAILED: some recipients failed
+    FAILED --> SENDING: re-run retries only the failed ones
+    SENDING --> SENDING: stale lock after 16 min is taken over
+    SENT --> [*]
+    SKIPPED --> [*]
 ```
 
-- Suscripción con doble confirmación: el contacto solo existe en SES tras confirmar. Los enlaces de confirmación y baja abren la página del blog y actúan al pulsar un botón (POST), no al abrir el enlace, para que un escáner de correo no confirme ni dé de baja a nadie.
-- Baja: un clic desde cualquier correo; borra el contacto. Los correos llevan `List-Unsubscribe` con baja en un clic (RFC 8058).
-- Rebotes y quejas: la lista de supresión de SES (cuenta y configuration set) los bloquea. Hay alarmas de tasa de rebote (4 %) y de queja (0,08 %).
-- Sin IA en el envío: el texto sale de la `description` de cada artículo y tutorial. No inventa nada. El correo separa Artículos y Tutoriales y muestra la fecha de publicación de cada uno.
-- Si un mes no hay artículos ni tutoriales, no se envía nada y te llega un aviso.
+- A month in `SENT` is never sent again.
+- A re-run of a `FAILED` month only retries the recipients that failed. Rejected addresses (suppressed or invalid) are not retried.
+- If the edition fails validation (a broken link, an empty part, a leftover placeholder), nothing is sent and the owner is notified.
 
-## Comprobar una edición
+## Check an edition
 
 ```bash
-# en el repo del blog: JEKYLL_ENV=production bundle exec jekyll build   (genera content.json)
-make preview MONTH=2026-12            # HTML y texto en sample/
-make dry-run MONTH=2026-12            # en AWS: valida enlaces, guarda copia en S3, cuenta destinatarios
-make send-test TO=tu@correo.com MONTH=2026-12   # EN y ES a una dirección verificada, con el contenido de la build local
+# In the blog repository, build the site so content.json exists:
+#   JEKYLL_ENV=production bundle exec jekyll build
+make preview MONTH=2026-12                        # HTML and text in sample/, nothing leaves your machine
+make dry-run MONTH=2026-12                        # on AWS: checks links, stores a copy in S3, counts recipients
+make send-test TO=you@example.com MONTH=2026-12   # EN and ES to one verified address, using the local build
 ```
 
-El dry-run y el envío real leen el contenido publicado en playingaws.com, así que lo nuevo del blog debe estar desplegado. `send-test` usa la build local y no necesita el blog desplegado. Las copias quedan en `s3://<bucket>/editions/<mes>/` (`en.html`, `es.html`, `.txt`, `edition.json`, `result.json`).
+- `dry-run` and the real send read `content.json` from the live site, so new content must be deployed first.
+- `send-test` passes the local build to the Lambda, so it works before the blog is deployed. It does not take the month lock.
+- Copies are stored in `s3://<bucket>/editions/<month>/`: `en.html`, `es.html`, `en.txt`, `es.txt`, `edition.json` and `result.json`.
 
-## Lanzar un mes a mano
+## Run a month by hand
 
 ```bash
-make send MONTH=2026-12
+make send MONTH=2026-12     # same as the scheduled run, for a given month
+make status MONTH=2026-12   # SENT, FAILED, SKIPPED or SENDING
 ```
 
-Un mes ya enviado no se reenvía. Si un envío se interrumpe, repetir el mismo comando solo reintenta a quien falló. `make status MONTH=2026-12` muestra el estado (`SENT`, `FAILED`, `SKIPPED`, `SENDING`).
+## Monitor
 
-## Supervisar
+- **Run summary.** When `OWNER_EMAIL` is set, each run emails a summary (sent, rejected, failed), and also when a month is skipped or blocked by validation.
+- **Sender reputation.** Two CloudWatch alarms watch the SES bounce rate (4 %) and complaint rate (0.08 %), below the levels at which SES reviews an account (5 % and 0.1 %). They publish to the SNS topic set in `ALERTS_TOPIC_NAME`.
+- **Lambda errors and cost.** The stack does not create its own alarms or budget for these; they are left to the account-wide monitoring and budget.
+- **Logs.** CloudWatch Logs groups `/aws/lambda/blog-newsletter-api` and `/aws/lambda/blog-newsletter-digest`, in structured JSON. Recipients are logged as SHA-256 hashes, never as addresses.
 
-- Al terminar cada ejecución llega un correo a `OWNER_EMAIL` (opcional) con enviados, rechazados y fallidos; también si se omite o la validación la bloquea.
-- Errores de las Lambda, 5xx de la API y throttling de DynamoDB: los cubre `aws-observability` (router y revisión diaria, funciones `blog-*`) y llegan a Telegram.
-- Rebote y queja de SES: dos alarmas de este stack publican en el tema central `all-projects-alerts-prod`, que reenvía a Telegram.
-- Coste: lo cubre el presupuesto de la cuenta; el stack no crea otro.
-- Logs: CloudWatch, grupos `/aws/lambda/blog-newsletter-*`.
+## Deploy
 
-## Despliegue
+A push to `main` runs [`.github/workflows/pipeline.yml`](../.github/workflows/pipeline.yml): lint, tests, `cdk synth` and `cdk deploy` through GitHub OIDC. The repository variables are:
 
-Un push a `main` ejecuta `.github/workflows/pipeline.yml` (lint, tests, synth y `cdk deploy` por OIDC). A mano:
+| Variable | Value |
+| --- | --- |
+| `AWS_ROLE_FOR_GITHUB_DEPLOYMENTS` | ARN of the deploy role (stack output `GithubDeployRoleArn`) |
+| `OWNER_EMAIL` | Optional address that receives the run summaries |
+
+To deploy by hand:
 
 ```bash
-make deploy   # opcional: OWNER_EMAIL=tu@correo.com
+make deploy   # optional: OWNER_EMAIL=you@example.com
 ```
 
-Crea el secreto HMAC en SSM (`/blog/newsletter/token-secret`, SecureString) si no existe, despliega el stack `blog-newsletter` (eu-west-1, cuenta `blog`) y configura el MAIL FROM `bounce.playingaws.com`. La salida `ApiUrl` va en `newsletter.api_url` del `_config.yml` del blog.
+`scripts/deploy.sh` creates the HMAC key in Parameter Store (`/blog/newsletter/token-secret`, SecureString) if it does not exist, deploys the `blog-newsletter` stack and sets the custom MAIL FROM domain in SES. The `ApiUrl` output goes into the blog configuration (`newsletter.api_url`).
 
-## Entregabilidad y producción en SES
+The deploy role is created by the stack itself, so the very first deploy must be manual.
 
-- DKIM: ya verificado en `playingaws.com`. El stack añade DMARC (`p=quarantine`) y SPF/MX del MAIL FROM `bounce.playingaws.com`.
-- La cuenta `blog` está en sandbox: solo envía a direcciones verificadas y 200 correos al día. Hay que pedir acceso de producción (SES, «Account dashboard»; la API es `put-account-details`). Sin él, los suscriptores reales no recibirían nada.
+## Deliverability
 
-## Coste
+- **DKIM:** the domain identity in SES must be verified with DKIM.
+- **SPF:** the stack creates the MX and SPF records of the custom MAIL FROM domain (`bounce.<domain>`), so SPF aligns with the sender domain.
+- **DMARC:** the stack publishes `p=quarantine`.
+- **Production access:** an SES account in the sandbox only sends to verified addresses. Request production access before the first real run.
 
-Con unos cientos de suscriptores: SES 0,10 USD por cada 1.000 correos, el resto (Lambda, API Gateway, DynamoDB, S3, Scheduler) dentro de la capa gratuita o céntimos. Dos alarmas de CloudWatch, unos 0,20 USD al mes.
+## Costs
 
-## Decisiones
+For a few hundred subscribers, SES costs USD 0.10 per 1,000 emails. Lambda, API Gateway, DynamoDB (on demand), S3 and EventBridge Scheduler stay within the free tier or a few cents. The two CloudWatch alarms cost about USD 0.20 a month.
 
-- Idioma = topic de SES (`monthly-digest-en` / `-es`): no hace falta una tabla de suscriptores.
-- DynamoDB solo para idempotencia, enfriamiento por correo (24 h) y tope de 40 confirmaciones por hora.
-- Protección contra abuso: límite de API (5 req/s), campo trampa, tope horario, enfriamiento por dirección y respuesta idéntica exista o no la suscripción.
-- Datos guardados: correo, idioma y fecha de confirmación; sin IP.
-- Sin archivo público de ediciones por ahora (página con los números anteriores): obligaría a reconstruir el sitio tras cada envío. 
+## Design decisions
+
+- **Language as an SES topic** (`monthly-digest-en`, `monthly-digest-es`): no subscriber table is needed.
+- **DynamoDB only for state that SES cannot hold:** idempotency, cooldowns and rate caps, all with TTL.
+- **Templates instead of a language model:** the content already has a description in both languages, so a model adds cost and risk without improving the result.
+- **Personal data kept to a minimum:** email address, chosen language and confirmation date. No IP address.
+- **No public archive of past editions:** it would require rebuilding the blog after every send.

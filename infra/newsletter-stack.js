@@ -23,8 +23,8 @@ const FROM_ADDRESS = `PlayingAWS <newsletter@${DOMAIN}>`;
 const SECRET_PARAM = '/blog/newsletter/token-secret';
 // GitHub immutable OIDC subject (owner and repo ids): renaming the repo or the account does not change it.
 const GITHUB_OIDC_SUBJECT = 'repo:alazaroc@19203171/blog-newsletter@1506440806:environment:prod';
-// Existing topic of aws-observability: its forwarder sends the alarms to Telegram.
-const CENTRAL_ALERTS_TOPIC = 'all-projects-alerts-prod';
+// Existing SNS topic in the account that receives operational alarms. Point it at your own topic.
+const ALERTS_TOPIC_NAME = 'all-projects-alerts-prod';
 
 class NewsletterStack extends cdk.Stack {
   constructor(scope, id, props) {
@@ -87,7 +87,6 @@ class NewsletterStack extends cdk.Stack {
     const secretPolicy = new iam.PolicyStatement({ actions: ['ssm:GetParameter'], resources: [secretArn] });
 
     // ── Public API: subscribe, confirm, unsubscribe ─────────────────────────────
-    // Named blog-*: the central monitoring of the account (aws-observability) picks it up.
     const apiFn = new lambda.Function(this, 'ApiFunction', {
       functionName: 'blog-newsletter-api',
       runtime,
@@ -173,10 +172,9 @@ class NewsletterStack extends cdk.Stack {
     new route53.MxRecord(this, 'MailFromMx', { zone, recordName: MAIL_FROM_DOMAIN, values: [{ priority: 10, hostName: `feedback-smtp.${this.region}.amazonses.com` }] });
     new route53.TxtRecord(this, 'MailFromSpf', { zone, recordName: MAIL_FROM_DOMAIN, values: ['v=spf1 include:amazonses.com ~all'] });
 
-    // ── Alerts: only what aws-observability does not see (sender reputation). ──
-    // Lambda errors, API 5xx and DynamoDB throttling are covered by its router and daily health
-    // check for names starting with blog-. Cost is covered by the account budget.
-    const alerts = sns.Topic.fromTopicArn(this, 'CentralAlerts', `arn:aws:sns:${this.region}:${this.account}:${CENTRAL_ALERTS_TOPIC}`);
+    // ── Alerts: sender reputation. SES reviews an account when these rates get too high. ──
+    // Lambda errors and cost are left to the account-wide monitoring and budget.
+    const alerts = sns.Topic.fromTopicArn(this, 'CentralAlerts', `arn:aws:sns:${this.region}:${this.account}:${ALERTS_TOPIC_NAME}`);
     const reputationAlarm = (name, metricName, threshold) => new cloudwatch.Alarm(this, name, {
       alarmName: `blog-newsletter-${metricName}`,
       metric: new cloudwatch.Metric({ namespace: 'AWS/SES', metricName, statistic: 'Maximum', period: cdk.Duration.hours(1) }),
